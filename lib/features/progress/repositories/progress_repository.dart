@@ -36,7 +36,8 @@ class WatchedVideoEntry {
   factory WatchedVideoEntry.fromJson(Map<String, dynamic> json) {
     return WatchedVideoEntry(
       lessonId: int.tryParse(json['lessonId']?.toString() ?? '') ?? 0,
-      courseId: (json['courseId'] as num?)?.toInt() ??
+      courseId:
+          (json['courseId'] as num?)?.toInt() ??
           int.tryParse(json['courseId']?.toString() ?? '') ??
           0,
       courseTitle: json['course']?.toString() ?? 'Course',
@@ -162,6 +163,7 @@ class ProgressRepository {
 
   Future<CalendarTaskModel> updateCalendarTask({
     required String id,
+    String? date,
     String? text,
     String? status,
   }) async {
@@ -169,6 +171,7 @@ class ProgressRepository {
       final response = await _dio.put<Map<String, dynamic>>(
         '/api/calendar/$id',
         data: {
+          if (date != null) 'date': date,
           if (text != null) 'text': text.trim(),
           if (status != null) 'status': status,
         },
@@ -189,8 +192,9 @@ class ProgressRepository {
 
   Future<CertificatesOverview> fetchCertificates() async {
     try {
-      final response =
-          await _dio.get<Map<String, dynamic>>('/api/certificate/list');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/certificate/list',
+      );
       return CertificatesOverview.fromJson(response.data ?? const {});
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
@@ -219,8 +223,9 @@ class ProgressRepository {
 
   Future<WatchedVideosResponse> fetchWatchedVideos() async {
     try {
-      final response =
-          await _dio.get<Map<String, dynamic>>('/api/users/watched-videos');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/users/watched-videos',
+      );
       return WatchedVideosResponse.fromJson(response.data ?? const {});
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);

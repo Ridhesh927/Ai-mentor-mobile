@@ -106,30 +106,30 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                if (existing == null) ...[
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate:
-                            DateTime.tryParse(selectedDate) ?? DateTime.now(),
-                        firstDate: DateTime.now().subtract(
-                          const Duration(days: 30),
-                        ),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
-                      );
-                      if (picked != null) {
-                        setSheetState(() {
-                          selectedDate = DateFormat('yyyy-MM-dd')
-                              .format(picked);
-                        });
-                      }
-                    },
-                    icon: const Icon(LucideIcons.calendar, size: 16),
-                    label: Text('Date: $selectedDate'),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
+                                OutlinedButton.icon(
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    final initial = DateTime.tryParse(selectedDate) ?? now;
+                    var first = now.subtract(const Duration(days: 30));
+                    var last = now.add(const Duration(days: 365));
+                    if (initial.isBefore(first)) first = initial;
+                    if (initial.isAfter(last)) last = initial;
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: initial,
+                      firstDate: first,
+                      lastDate: last,
+                    );
+                    if (picked != null) {
+                      setSheetState(() {
+                        selectedDate = DateFormat('yyyy-MM-dd').format(picked);
+                      });
+                    }
+                  },
+                  icon: const Icon(LucideIcons.calendar, size: 16),
+                  label: Text('Date: $selectedDate'),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 BottomSheetPickerField<String>(
                   label: 'Status',
                   value: selectedStatus,
@@ -164,6 +164,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 } else {
                   await repo.updateCalendarTask(
                     id: existing.id,
+                     date: selectedDate != existing.date ? selectedDate : null,
                     text: text,
                     status: selectedStatus,
                   );
