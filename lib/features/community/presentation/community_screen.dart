@@ -14,6 +14,23 @@ import '../../auth/providers/auth_provider.dart';
 import '../models/community_models.dart';
 import '../providers/community_provider.dart';
 
+/// Runs a community mutation and shows a SnackBar if it fails.
+Future<void> _runMutation(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await action();
+  } on ApiException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Something went wrong. Please try again.')),
+    );
+  }
+}
+
 class PostThreadScreen extends ConsumerStatefulWidget {
   const PostThreadScreen({super.key, required this.initialPost});
 
@@ -205,28 +222,31 @@ class _PostThreadScreenState extends ConsumerState<PostThreadScreen> {
                   accentColor: colors.error,
                   onTap: () async {
                     Navigator.pop(sheetCtx);
-                    await ref
-                        .read(communityRepositoryProvider)
-                        .deleteReply(postId: _post.id, replyId: reply.id);
-                    if (!mounted) return;
-                    setState(() {
-                      _post = CommunityPost(
-                        id: _post.id,
-                        type: _post.type,
-                        courseId: _post.courseId,
-                        courseName: _post.courseName,
-                        category: _post.category,
-                        content: _post.content,
-                        authorId: _post.authorId,
-                        authorName: _post.authorName,
-                        authorAvatarUrl: _post.authorAvatarUrl,
-                        likes: _post.likes,
-                        dislikes: _post.dislikes,
-                        replies: _post.replies
-                            .where((r) => r.id != reply.id)
-                            .toList(),
-                        createdAt: _post.createdAt,
-                      );
+
+                    await _runMutation(context, () async {
+                      await ref
+                          .read(communityRepositoryProvider)
+                          .deleteReply(postId: _post.id, replyId: reply.id);
+                      if (!mounted) return;
+                      setState(() {
+                        _post = CommunityPost(
+                          id: _post.id,
+                          type: _post.type,
+                          courseId: _post.courseId,
+                          courseName: _post.courseName,
+                          category: _post.category,
+                          content: _post.content,
+                          authorId: _post.authorId,
+                          authorName: _post.authorName,
+                          authorAvatarUrl: _post.authorAvatarUrl,
+                          likes: _post.likes,
+                          dislikes: _post.dislikes,
+                          replies: _post.replies
+                              .where((r) => r.id != reply.id)
+                              .toList(),
+                          createdAt: _post.createdAt,
+                        );
+                      });
                     });
                   },
                 ),
@@ -331,12 +351,15 @@ class _PostThreadScreenState extends ConsumerState<PostThreadScreen> {
                                       : null,
                                 ),
                                 label: Text('${_post.likes.length}'),
-                                onPressed: () async {
-                                  final updated = await ref
-                                      .read(communityRepositoryProvider)
-                                      .toggleLike(_post.id);
-                                  if (mounted) setState(() => _post = updated);
-                                },
+                                onPressed: () =>
+                                    _runMutation(context, () async {
+                                      final updated = await ref
+                                          .read(communityRepositoryProvider)
+                                          .toggleLike(_post.id);
+                                      if (mounted) {
+                                        setState(() => _post = updated);
+                                      }
+                                    }),
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               ActionChip(
@@ -348,12 +371,14 @@ class _PostThreadScreenState extends ConsumerState<PostThreadScreen> {
                                       : null,
                                 ),
                                 label: Text('${_post.dislikes.length}'),
-                                onPressed: () async {
-                                  final updated = await ref
-                                      .read(communityRepositoryProvider)
-                                      .toggleDislike(_post.id);
-                                  if (mounted) setState(() => _post = updated);
-                                },
+                                onPressed: () =>
+                                    _runMutation(context, () async {
+                                      final updated = await ref
+                                          .read(communityRepositoryProvider)
+                                          .toggleDislike(_post.id);
+                                      if (mounted)
+                                        setState(() => _post = updated);
+                                    }),
                               ),
                             ],
                           ),
@@ -838,12 +863,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             if (isMine)
                               IconButton(
                                 tooltip: 'Delete post',
-                                onPressed: () async {
-                                  await ref
-                                      .read(communityRepositoryProvider)
-                                      .deletePost(post.id);
-                                  onInvalidate();
-                                },
+                                onPressed: () =>
+                                    _runMutation(context, () async {
+                                      await ref
+                                          .read(communityRepositoryProvider)
+                                          .deletePost(post.id);
+                                      onInvalidate();
+                                    }),
                                 icon: Icon(
                                   LucideIcons.trash2,
                                   size: 16,
