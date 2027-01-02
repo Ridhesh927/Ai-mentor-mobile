@@ -30,7 +30,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     await Future.wait([
       ref.read(analyticsProvider.future),
       ref.read(calendarTasksProvider.future),
-    ]);
+    ].map((f) => f.then<void>((_) {}, onError: (_) {})));
   }
 
   Future<void> _openLogSessionSheet() async {
